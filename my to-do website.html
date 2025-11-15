@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Liquid Glass To‑Do — Save Your Tasks</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#050505; /* deep black */
+      --panel:#071026; /* dark navy-blue */
+      --accent:#0ea5ff; /* bright blue */
+      --muted:rgba(255,255,255,0.55);
+      --glass: rgba(255,255,255,0.06);
+      --glass-2: rgba(255,255,255,0.03);
+      --blur: 14px;
+      color-scheme: dark;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%;}
+    body{
+      margin:0;
+      font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: radial-gradient(1000px 600px at 10% 10%, rgba(14,165,255,0.06), transparent),
+                  radial-gradient(800px 500px at 90% 90%, rgba(0,0,0,0.6), transparent),
+                  var(--bg);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding:40px 24px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:24px;
+      min-height:100vh;
+      color:#e6eef8;
+    }
+
+    /* container */
+    .wrap{
+      width:100%;
+      max-width:980px;
+      display:grid;
+      grid-template-columns: 1fr 420px;
+      gap:28px;
+      align-items:start;
+    }
+
+    /* left big panel */
+    .panel{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border: 1px solid rgba(255,255,255,0.04);
+      border-radius:18px;
+      padding:22px;
+      backdrop-filter: blur(var(--blur)) saturate(120%);
+      box-shadow: 0 6px 30px rgba(2,6,23,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+      position:relative;
+      overflow:hidden;
+    }
+
+    /* liquid decorative blob */
+    .liquid-blob{
+      position:absolute;
+      right:-10%;
+      top:-20%;
+      width:520px;
+      height:520px;
+      pointer-events:none;
+      opacity:0.22;
+      filter: blur(18px) saturate(160%);
+    }
+
+    /* header */
+    header h1{
+      margin:0 0 6px 0;
+      font-size:20px;
+      letter-spacing:0.2px;
+      font-weight:700;
+    }
+    header p{margin:0;color:var(--muted);font-size:13px}
+
+    /* input area */
+    .add-row{
+      margin-top:16px;display:flex;gap:12px;align-items:center;
+    }
+    .add-row input[type="text"]{
+      flex:1;padding:12px 14px;border-radius:12px;border:none;outline:none;
+      background:linear-gradient(180deg,var(--glass),var(--glass-2));
+      color:inherit;font-size:15px;box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);
+      border:1px solid rgba(255,255,255,0.03);
+      transition:transform .12s ease;
+    }
+    .add-row button{
+      background:linear-gradient(180deg,var(--accent),#0077c6);
+      color:#02101a;border:none;padding:10px 14px;border-radius:12px;font-weight:600;cursor:pointer;
+      box-shadow:0 6px 18px rgba(14,165,255,0.12);transition:transform .12s ease;
+    }
+    .add-row button:active{transform:translateY(1px)}
+
+    /* list */
+    .todo-list{margin-top:18px;display:flex;flex-direction:column;gap:10px;max-height:58vh;overflow:auto;padding-right:6px}
+    .todo{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));border:1px solid rgba(255,255,255,0.02)}
+    .todo .chk{width:20px;height:20px;border-radius:6px;border:1px solid rgba(255,255,255,0.06);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+    .todo .chk.checked{background:linear-gradient(180deg,var(--accent),#005f9e);border:none;color:#02101a}
+    .todo .text{flex:1;font-size:15px;word-break:break-word}
+    .todo .text.done{opacity:0.45;text-decoration:line-through}
+    .todo .meta{display:flex;gap:8px;align-items:center}
+    .icon-btn{background:none;border:none;color:var(--muted);cursor:pointer;padding:6px;border-radius:8px}
+    .icon-btn:hover{color:var(--accent)}
+
+    /* right column */
+    .side{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:16px;padding:18px;border:1px solid rgba(255,255,255,0.04);
+      backdrop-filter: blur(var(--blur));box-shadow: 0 8px 30px rgba(2,6,23,0.55);
+    }
+    .side h3{margin:0 0 10px 0;font-size:15px}
+    .stats{display:flex;gap:12px;align-items:center}
+    .stat{flex:1;padding:10px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));border:1px solid rgba(255,255,255,0.02);text-align:center}
+    .stat .big{font-weight:700;font-size:18px}
+    .controls{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+    .controls button{padding:10px;border-radius:10px;border:none;background:transparent;color:var(--muted);cursor:pointer;text-align:left}
+    .controls button.primary{background:linear-gradient(90deg,var(--accent),#0088d1);color:#02101a;font-weight:600}
+
+    footer{margin-top:12px;color:var(--muted);font-size:13px}
+
+    /* small screens */
+    @media (max-width:920px){
+      .wrap{grid-template-columns:1fr;max-width:680px}
+      .liquid-blob{display:none}
+    }
+
+    /* subtle floating animation for blob */
+    @keyframes floaty{0%{transform:translateY(0) rotate(0)}50%{transform:translateY(-18px) rotate(6deg)}100%{transform:translateY(0) rotate(0)}}
+    .liquid-blob svg{animation:floaty 8s ease-in-out infinite}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="panel" aria-labelledby="main-title">
+      <div class="liquid-blob" aria-hidden="true">
+        <!-- decorative floating SVG blob to give 'liquid glass' feel -->
+        <svg viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="g1" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0" stop-color="#0ea5ff" stop-opacity="0.85" />
+              <stop offset="1" stop-color="#004f8f" stop-opacity="0.7" />
+            </linearGradient>
+            <filter id="wobble">
+              <feTurbulence baseFrequency="0.009" numOctaves="2" result="t" />
+              <feDisplacementMap in="SourceGraphic" in2="t" scale="18" />
+            </filter>
+            <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="14" />
+            </filter>
+          </defs>
+          <g filter="url(#soft)">
+            <path d="M421 92c54 27 95 84 85 136-10 52-63 85-113 110-50 25-109 56-163 33-54-22-93-73-95-127-2-54 23-111 80-138 57-27 150-39 206-14z" fill="url(#g1)" opacity="0.9" filter="url(#wobble)"/>
+          </g>
+        </svg>
+      </div>
+
+      <header>
+        <h1 id="main-title">Liquid Glass To‑Do</h1>
+        <p>Black &amp; blue theme • Your list is stored in your browser (localStorage)</p>
+      </header>
+
+      <div class="add-row" role="group" aria-label="Add task">
+        <input id="taskInput" type="text" placeholder="Add a new task..." aria-label="New task" />
+        <button id="addBtn">Add</button>
+      </div>
+
+      <div class="todo-list" id="list" aria-live="polite"></div>
+
+      <footer>
+        <small>Tip: use the export button to back up tasks. Edits auto-save.</small>
+      </footer>
+    </section>
+
+    <aside class="side" aria-labelledby="side-title">
+      <h3 id="side-title">Overview</h3>
+      <div class="stats">
+        <div class="stat">
+          <div class="big" id="countAll">0</div>
+          <div class="muted">Total</div>
+        </div>
+        <div class="stat">
+          <div class="big" id="countOpen">0</div>
+          <div class="muted">Open</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="primary" id="clearCompleted">Clear completed</button>
+        <button id="exportBtn">Export JSON</button>
+        <button id="importBtn">Import JSON</button>
+        <input id="fileInput" type="file" accept="application/json" style="display:none" />
+      </div>
+
+      <div style="margin-top:14px;color:var(--muted);font-size:13px">Theme: Black &amp; Blue • Liquid Glass styling</div>
+    </aside>
+  </div>
+
+  <script>
+    // Simple to-do app using localStorage. Compact and well-commented.
+    const STORAGE_KEY = 'liquid_todo_v1';
+    const listEl = document.getElementById('list');
+    const input = document.getElementById('taskInput');
+    const addBtn = document.getElementById('addBtn');
+    const clearCompletedBtn = document.getElementById('clearCompleted');
+    const countAll = document.getElementById('countAll');
+    const countOpen = document.getElementById('countOpen');
+    const exportBtn = document.getElementById('exportBtn');
+    const importBtn = document.getElementById('importBtn');
+    const fileInput = document.getElementById('fileInput');
+
+    let items = [];
+
+    function save(){
+      try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); }catch(e){console.warn('localStorage error',e)}
+      renderStats();
+    }
+
+    function load(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if(raw) items = JSON.parse(raw) || [];
+      }catch(e){items=[]}
+    }
+
+    function id(){return Date.now().toString(36) + Math.random().toString(36).slice(2,6)}
+
+    function addTask(text){
+      if(!text || !text.trim()) return;
+      items.unshift({id:id(),text:text.trim(),done:false,created:Date.now()});
+      save(); render();
+    }
+
+    function toggleDone(iid){
+      const it = items.find(t=>t.id===iid); if(!it) return; it.done = !it.done; save(); render();
+    }
+
+    function removeTask(iid){ items = items.filter(t=>t.id!==iid); save(); render(); }
+
+    function editTask(iid){
+      const it = items.find(t=>t.id===iid); if(!it) return;
+      const newText = prompt('Edit task', it.text);
+      if(newText === null) return; // cancelled
+      it.text = newText.trim() || it.text; save(); render();
+    }
+
+    function clearCompleted(){ items = items.filter(t=>!t.done); save(); render(); }
+
+    function renderStats(){
+      countAll.textContent = items.length;
+      countOpen.textContent = items.filter(t=>!t.done).length;
+    }
+
+    function render(){
+      listEl.innerHTML = '';
+      if(items.length===0){
+        const empty = document.createElement('div');
+        empty.style.opacity=0.6; empty.style.padding='22px'; empty.textContent='No tasks yet — add something you want to remember.';
+        listEl.appendChild(empty); renderStats(); return;
+      }
+
+      items.forEach(it=>{
+        const row = document.createElement('div'); row.className='todo';
+        const chk = document.createElement('button'); chk.className='chk'; chk.setAttribute('aria-label','Toggle complete');
+        chk.innerHTML = it.done? '&#10003;' : '';
+        if(it.done) chk.classList.add('checked');
+        chk.addEventListener('click', ()=> toggleDone(it.id));
+
+        const txt = document.createElement('div'); txt.className = 'text' + (it.done? ' done':''); txt.textContent = it.text;
+        txt.title = new Date(it.created).toLocaleString();
+
+        const meta = document.createElement('div'); meta.className='meta';
+        const editBtn = document.createElement('button'); editBtn.className='icon-btn'; editBtn.innerHTML='✏️'; editBtn.title='Edit'; editBtn.addEventListener('click', ()=> editTask(it.id));
+        const delBtn = document.createElement('button'); delBtn.className='icon-btn'; delBtn.innerHTML='🗑️'; delBtn.title='Delete'; delBtn.addEventListener('click', ()=> { if(confirm('Delete this task?')) removeTask(it.id); });
+
+        meta.append(editBtn, delBtn);
+        row.append(chk, txt, meta);
+        listEl.appendChild(row);
+      });
+
+      renderStats();
+    }
+
+    // wire up events
+    addBtn.addEventListener('click', ()=>{ addTask(input.value); input.value=''; input.focus(); });
+    input.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ addTask(input.value); input.value=''; } });
+    clearCompletedBtn.addEventListener('click', ()=>{ if(confirm('Remove all completed tasks?')) clearCompleted(); });
+
+    exportBtn.addEventListener('click', ()=>{
+      const blob = new Blob([JSON.stringify(items, null, 2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'todo-export.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    importBtn.addEventListener('click', ()=> fileInput.click());
+    fileInput.addEventListener('change', (e)=>{
+      const f = e.target.files[0]; if(!f) return;
+      const reader = new FileReader();
+      reader.onload = function(){
+        try{
+          const parsed = JSON.parse(reader.result);
+          if(Array.isArray(parsed)){
+            // simple merge: append imported items (avoid id collisions by creating new ids)
+            const mapped = parsed.map(p=>({id:id(),text:p.text||p.title||'',done:!!p.done,created:p.created||Date.now()}));
+            items = mapped.concat(items);
+            save(); render(); alert('Imported '+mapped.length+' tasks.');
+          } else alert('Imported file is not an array of tasks.');
+        }catch(err){ alert('Failed to parse JSON.'); }
+      }
+      reader.readAsText(f);
+      fileInput.value='';
+    });
+
+    // init
+    load(); render();
+
+    // expose tiny API for devtools
+    window.liquidTodo = {get: ()=>items, clear: ()=>{items=[];save();render();}}
+  </script>
+</body>
+</html>
